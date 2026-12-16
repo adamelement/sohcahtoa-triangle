@@ -6,11 +6,12 @@ The empty top-left half shows sin, cos and tan, updated as you drag.
 The angle θ is kept between 1° and 89°.
 The window can be resized or maximised.
 
-Run it with:  python sohcahtoa.py   (needs pygame: pip install pygame)
+Run it on your computer with:  python main.py   (needs pygame: pip install pygame)
+It also runs in a web browser when built with pygbag (see README.md).
 """
 
+import asyncio
 import math
-import sys
 
 import pygame
 
@@ -88,15 +89,30 @@ def blit_inside(surf, img, rect):
     surf.blit(img, rect)
 
 
-def main():
+def make_font(names, size):
+    """A system font if there is one, else pygame's built-in font (as in a browser)."""
+    try:
+        return pygame.font.SysFont(names, size)
+    except Exception:
+        return pygame.font.Font(None, size)
+
+
+def set_cursor(hand):
+    try:
+        pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_HAND if hand else pygame.SYSTEM_CURSOR_ARROW)
+    except Exception:
+        pass   # some browsers don't allow changing the cursor
+
+
+async def main():
     pygame.init()
     screen = pygame.display.set_mode(START_SIZE, pygame.RESIZABLE)
     pygame.display.set_caption("SohCahToa - drag the blue or red dot")
     clock = pygame.time.Clock()
 
     sans = "dejavusans,arial,helvetica"
-    font = pygame.font.SysFont(sans, 20)
-    font_row = pygame.font.SysFont(sans, 26)
+    font = make_font(sans, 20)
+    font_row = make_font(sans, 26)
 
     # Leg lengths in pixels. Start as a 3-4-5 triangle.
     adj_px = 4 * PX_PER_UNIT
@@ -121,7 +137,7 @@ def main():
             if event.type == pygame.QUIT or (
                     event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE):
                 pygame.quit()
-                sys.exit()
+                return
             if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
                 da, db = math.dist(event.pos, A), math.dist(event.pos, B)
                 if min(da, db) <= GRAB_R:
@@ -202,7 +218,7 @@ def main():
             pygame.draw.circle(screen, BG, P, HANDLE_R - 5 + (2 if hot else 0))
 
         over = dragging or any(math.dist(mouse, P) <= GRAB_R for P in (A, B))
-        pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_HAND if over else pygame.SYSTEM_CURSOR_ARROW)
+        set_cursor(over)
 
         # ---------- trig values, in the empty top-left half ----------
         x0 = 36
@@ -224,7 +240,7 @@ def main():
 
         pygame.display.flip()
         clock.tick(60)
+        await asyncio.sleep(0)   # lets the browser keep running (pygbag)
 
 
-if __name__ == "__main__":
-    main()
+asyncio.run(main())
